@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工具箱</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; display: flex; }
+    
+    /* 侧边栏 */
+    .sidebar { width: 200px; background: #16213e; padding: 20px 0; flex-shrink: 0; }
+    .sidebar h2 { padding: 0 20px 20px; font-size: 18px; color: #fff; border-bottom: 1px solid #0f3460; }
+    .nav-item { padding: 12px 20px; cursor: pointer; transition: all 0.2s; border-left: 3px solid transparent; }
+    .nav-item:hover { background: #0f3460; }
+    .nav-item.active { background: #0f3460; border-left-color: #e94560; color: #e94560; }
+    
+    /* 主内容区 */
+    .main { flex: 1; padding: 30px; overflow-y: auto; }
+    .tool-panel { display: none; }
+    .tool-panel.active { display: block; }
+    .tool-panel h1 { margin-bottom: 20px; font-size: 24px; }
+    
+    /* 表单元素 */
+    .input-group { margin-bottom: 15px; }
+    .input-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #aaa; }
+    input[type="text"], input[type="number"] { width: 100%; max-width: 300px; padding: 10px; border: 1px solid #0f3460; border-radius: 5px; background: #16213e; color: #eee; }
+    input:focus { outline: none; border-color: #e94560; }
+    textarea { width: 100%; height: 200px; padding: 10px; border: 1px solid #0f3460; border-radius: 5px; background: #16213e; color: #eee; font-family: 'Consolas', monospace; resize: vertical; }
+    textarea:focus { outline: none; border-color: #e94560; }
+    
+    /* 按钮 */
+    .btn-group { display: flex; gap: 10px; margin: 15px 0; flex-wrap: wrap; }
+    button { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+    .btn-primary { background: #e94560; color: white; }
+    .btn-success { background: #28a745; color: white; }
+    .btn-secondary { background: #6c757d; color: white; }
+    button:hover { opacity: 0.85; transform: translateY(-1px); }
+    
+    /* 文件输入 */
+    .file-input { margin-bottom: 10px; }
+    input[type="file"] { color: #aaa; }
+    input[type="file"]::file-selector-button { padding: 8px 15px; border: none; border-radius: 5px; background: #0f3460; color: #eee; cursor: pointer; margin-right: 10px; }
+    
+    /* 单选框组 */
+    .radio-group { display: flex; gap: 20px; margin: 10px 0; flex-wrap: wrap; }
+    .radio-group label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: #eee; }
+    
+    /* 输出区域 */
+    .output-area { background: #0d1b2a; border-radius: 5px; min-height: 250px; }
+    
+    /* 统计信息 */
+    .stats { background: #0f3460; padding: 10px 15px; border-radius: 5px; margin: 10px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>🧰 工具箱</h2>
+    <div class="nav-item active" data-tool="proxy-port">代理端口生成器</div>
+    <div class="nav-item" data-tool="proxy-filter">代理列表筛选器</div>
+  </div>
+
+  <div class="main">
+    <!-- 工具1: 代理端口生成器 -->
+    <div id="proxy-port" class="tool-panel active">
+      <h1>🔧 代理端口生成器</h1>
+      <p style="color:#aaa;margin-bottom:20px;">解析 YAML 配置，生成 IP:端口[]{备注} 格式</p>
+      
+      <div class="input-group">
+        <label>IP地址:</label>
+        <input type="text" id="pp-ip" value="127.0.0.1">
+      </div>
+      
+      <div class="input-group">
+        <label>选择 YAML 文件或粘贴内容:</label>
+        <input type="file" id="pp-file" accept=".yaml,.yml" class="file-input">
+        <textarea id="pp-yaml" placeholder="或直接粘贴 YAML 内容..."></textarea>
+      </div>
+      
+      <div class="btn-group">
+        <button class="btn-primary" onclick="ppGenerate()">生成</button>
+        <button class="btn-success" onclick="ppCopy()">复制结果</button>
+        <button class="btn-secondary" onclick="ppClear()">清空</button>
+      </div>
+      
+      <div class="input-group">
+        <label>输出结果:</label>
+        <textarea id="pp-output" class="output-area" readonly></textarea>
+      </div>
+    </div>
+
+    <!-- 工具2: 代理列表筛选器 -->
+    <div id="proxy-filter" class="tool-panel">
+      <h1>📋 代理列表筛选器</h1>
+      <p style="color:#aaa;margin-bottom:20px;">从代理列表中筛选指定数量的节点</p>
+      
+      <div class="input-group">
+        <label>选择代理文件 (CSV/TXT):</label>
+        <input type="file" id="pf-file" accept=".csv,.txt" class="file-input">
+      </div>
+      
+      <div id="pf-stats" class="stats" style="display:none;"></div>
+      
+      <div class="input-group">
+        <label>选择数量:</label>
+        <div class="radio-group">
+          <label><input type="radio" name="pf-count" value="all" checked> 全部节点</label>
+          <label><input type="radio" name="pf-count" value="custom"> 指定数量</label>
+        </div>
+        <input type="number" id="pf-count-num" value="100" min="1" style="margin-top:10px;display:none;">
+      </div>
+      
+      <div class="input-group">
+        <label>分配策略:</label>
+        <div class="radio-group">
+          <label><input type="radio" name="pf-strategy" value="sequential" checked> 顺序选择</label>
+          <label><input type="radio" name="pf-strategy" value="random"> 随机选择</label>
+        </div>
+      </div>
+      
+      <div class="input-group">
+        <label>导出格式:</label>
+        <div class="radio-group">
+          <label><input type="radio" name="pf-format" value="csv" checked> CSV 格式</label>
+          <label><input type="radio" name="pf-format" value="txt"> TXT 格式 (host:port:user:pass)</label>
+        </div>
+      </div>
+      
+      <div class="btn-group">
+        <button class="btn-primary" onclick="pfExport()">导出</button>
+        <button class="btn-success" onclick="pfCopy()">复制结果</button>
+        <button class="btn-secondary" onclick="pfClear()">清空</button>
+      </div>
+      
+      <div class="input-group">
+        <label>预览/结果:</label>
+        <textarea id="pf-output" class="output-area" readonly placeholder="加载文件后显示预览..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+  <script src="tools.js"></script>
+</body>
+</html>
